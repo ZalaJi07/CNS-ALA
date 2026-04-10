@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ALA Portfolio — Cryptography</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f3ee;
+      --bg2: #eceae3;
+      --ink: #1a1814;
+      --ink2: #5a574f;
+      --accent: #e8682a;
+      --accent2: #2a7ae8;
+      --accent3: #27a96c;
+      --line: #d4d0c8;
+      --card: #ffffff;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Grid background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(var(--line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line) 1px, transparent 1px);
+      background-size: 40px 40px;
+      opacity: 0.45;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* NAV */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .nav-logo {
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    .nav-tag {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--ink2);
+      background: var(--bg2);
+      border: 1px solid var(--line);
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+
+    /* HERO */
+    .hero {
+      padding: 80px 0 60px;
+    }
+
+    .hero-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--accent);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hero-label::before {
+      content: '';
+      display: inline-block;
+      width: 20px;
+      height: 2px;
+      background: var(--accent);
+    }
+
+    .hero h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(2.4rem, 6vw, 4rem);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+      margin-bottom: 24px;
+    }
+
+    .hero h1 span {
+      color: var(--accent);
+    }
+
+    .hero-desc {
+      font-size: 1rem;
+      color: var(--ink2);
+      font-weight: 300;
+      max-width: 540px;
+      line-height: 1.7;
+      margin-bottom: 48px;
+    }
+
+    /* STUDENT INFO */
+    .student-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 24px 28px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 64px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+    }
+
+    .student-avatar {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Syne', sans-serif;
+      font-size: 1.3rem;
+      color: white;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .student-info h3 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .student-info p {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--ink2);
+    }
+
+    .student-meta {
+      margin-left: auto;
+      text-align: right;
+    }
+
+    .student-meta span {
+      display: block;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--ink2);
+      line-height: 1.6;
+    }
+
+    /* SECTION LABEL */
+    .section-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--ink2);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+
+    /* ALA CARDS */
+    .ala-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-bottom: 80px;
+    }
+
+    .ala-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 28px 32px;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .ala-card::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 4px;
+      border-radius: 14px 0 0 14px;
+    }
+
+    .ala-card:nth-child(1)::before { background: var(--accent); }
+    .ala-card:nth-child(2)::before { background: var(--accent2); }
+    .ala-card:nth-child(3)::before { background: var(--accent3); }
+
+    .ala-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(0,0,0,0.08);
+    }
+
+    .ala-card:nth-child(1):hover { border-color: var(--accent); }
+    .ala-card:nth-child(2):hover { border-color: var(--accent2); }
+    .ala-card:nth-child(3):hover { border-color: var(--accent3); }
+
+    .ala-num {
+      font-family: 'Syne', sans-serif;
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--line);
+      flex-shrink: 0;
+      width: 48px;
+      line-height: 1;
+    }
+
+    .ala-card:nth-child(1):hover .ala-num { color: var(--accent); }
+    .ala-card:nth-child(2):hover .ala-num { color: var(--accent2); }
+    .ala-card:nth-child(3):hover .ala-num { color: var(--accent3); }
+
+    .ala-num { transition: color 0.2s; }
+
+    .ala-body { flex: 1; }
+
+    .ala-tag {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .ala-card:nth-child(1) .ala-tag { color: var(--accent); }
+    .ala-card:nth-child(2) .ala-tag { color: var(--accent2); }
+    .ala-card:nth-child(3) .ala-tag { color: var(--accent3); }
+
+    .ala-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      letter-spacing: -0.01em;
+    }
+
+    .ala-desc {
+      font-size: 0.85rem;
+      color: var(--ink2);
+      font-weight: 300;
+      line-height: 1.5;
+    }
+
+    .ala-arrow {
+      font-size: 1.2rem;
+      color: var(--line);
+      transition: color 0.2s, transform 0.2s;
+      flex-shrink: 0;
+    }
+
+    .ala-card:hover .ala-arrow { transform: translateX(4px); }
+    .ala-card:nth-child(1):hover .ala-arrow { color: var(--accent); }
+    .ala-card:nth-child(2):hover .ala-arrow { color: var(--accent2); }
+    .ala-card:nth-child(3):hover .ala-arrow { color: var(--accent3); }
+
+    /* FOOTER */
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 24px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    footer p {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.68rem;
+      color: var(--ink2);
+    }
+
+    /* ANIMATIONS */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero-label  { animation: fadeUp 0.5s ease both; }
+    .hero h1     { animation: fadeUp 0.5s 0.1s ease both; }
+    .hero-desc   { animation: fadeUp 0.5s 0.18s ease both; }
+    .student-card{ animation: fadeUp 0.5s 0.24s ease both; }
+    .section-label{ animation: fadeUp 0.5s 0.3s ease both; }
+    .ala-card:nth-child(1){ animation: fadeUp 0.5s 0.36s ease both; }
+    .ala-card:nth-child(2){ animation: fadeUp 0.5s 0.44s ease both; }
+    .ala-card:nth-child(3){ animation: fadeUp 0.5s 0.52s ease both; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <a class="nav-logo" href="index.html">CNS-ALA</a>
+      <span class="nav-tag">ACTIVE LEARNING ACTIVITY</span>
+    </nav>
+
+    <div class="hero">
+      <div class="hero-label">Active Learning Assignments</div>
+      <h1>Applied<br>Cryptography <span>&</span><br>Network Security</h1>
+      <p class="hero-desc">
+        A collection of three hands-on implementation exercises exploring the fundamentals of modern cryptographic systems — digital signatures, hashing, and message authentication.
+      </p>
+
+      <div class="student-card">
+        <div class="student-avatar">H</div>
+        <div class="student-info">
+          <h3>Harshdeepsinh Zala</h3>
+          <p>20230905090040 · Batch — C11</p>
+        </div>
+        <div class="student-meta">
+          <span>CNS</span>
+          <span>B.Tech IT · Sem VI</span>
+        </div>
+      </div>
+
+      <div class="section-label">— Select an assignment to explore</div>
+
+      <div class="ala-grid">
+        <a class="ala-card" href="ala1.html">
+          <div class="ala-num">01</div>
+          <div class="ala-body">
+            <div class="ala-tag">Digital Signatures · RSA · SHA-256</div>
+            <div class="ala-title">Digital Signature System</div>
+            <div class="ala-desc">Generate key pairs, sign messages using private keys, and verify using public keys with SHA-256 hashing.</div>
+          </div>
+          <div class="ala-arrow">→</div>
+        </a>
+
+        <a class="ala-card" href="ala2.html">
+          <div class="ala-num">02</div>
+          <div class="ala-body">
+            <div class="ala-tag">Hashing · SHA-1 · SHA-256 · SHA-512</div>
+            <div class="ala-title">Secure Hash Algorithm Comparison</div>
+            <div class="ala-desc">Implement and compare SHA variants. Demonstrate the avalanche effect where tiny input changes cascade into entirely different hashes.</div>
+          </div>
+          <div class="ala-arrow">→</div>
+        </a>
+
+        <a class="ala-card" href="ala3.html">
+          <div class="ala-num">03</div>
+          <div class="ala-body">
+            <div class="ala-tag">MAC · HMAC · Authentication</div>
+            <div class="ala-title">Message Authentication Code (HMAC)</div>
+            <div class="ala-desc">Design a sender-receiver HMAC mechanism ensuring data integrity and authentication via a shared secret key.</div>
+          </div>
+          <div class="ala-arrow">→</div>
+        </a>
+      </div>
+    </div>
+
+    <footer>
+      <p>© 2025 · Cryptography ALA</p>
+      <p>Cryptography & Network Security</p>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ALA 2 — SHA Hash Comparison</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    :root { --accent: #2a7ae8; --accent2: #e8682a; }
+    .page-tag { color: var(--accent); }
+    .page-tag::before { background: var(--accent); }
+    .page-header h1 em { color: var(--accent); font-style: normal; }
+    .demo-btn { background: var(--accent); }
+    .section-num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 22px; height: 22px; border-radius: 50%;
+      background: var(--accent); color: white;
+      font-family: 'DM Mono', monospace; font-size: 0.65rem;
+      flex-shrink: 0;
+    }
+
+    /* Hash result cards */
+    .hash-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+    @media (max-width: 640px) { .hash-grid { grid-template-columns: 1fr; } }
+
+    .hash-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 18px 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hash-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+    }
+
+    .hash-card.sha1::before   { background: #f59e0b; }
+    .hash-card.sha256::before { background: var(--accent); }
+    .hash-card.sha512::before { background: #8b5cf6; }
+
+    .hash-card .algo {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .hash-card.sha1   .algo { color: #f59e0b; }
+    .hash-card.sha256 .algo { color: var(--accent); }
+    .hash-card.sha512 .algo { color: #8b5cf6; }
+
+    .hash-card .bits {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.62rem;
+      color: var(--ink2);
+      margin-bottom: 12px;
+    }
+
+    .hash-card .hash-val {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--ink);
+      word-break: break-all;
+      line-height: 1.6;
+      min-height: 44px;
+    }
+
+    .hash-card .hash-val.empty { color: var(--ink2); font-style: italic; }
+
+    /* Avalanche effect diff view */
+    .diff-wrap {
+      margin-top: 20px;
+    }
+
+    .diff-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 560px) { .diff-row { grid-template-columns: 1fr; } }
+
+    .diff-box {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+
+    .diff-box .diff-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.62rem;
+      color: var(--ink2);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+
+    .diff-box .diff-val {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      word-break: break-all;
+      line-height: 1.65;
+    }
+
+    .char-match { color: var(--ink2); }
+    .char-diff  { color: #e84040; font-weight: 500; background: #fdeaea; border-radius: 2px; }
+
+    .avalanche-stat {
+      background: var(--bg2);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+    }
+
+    .avalanche-stat .label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--ink2);
+    }
+
+    .avalanche-stat .pct {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: #e84040;
+    }
+
+    .avalanche-bar {
+      height: 6px;
+      background: var(--line);
+      border-radius: 3px;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+
+    .avalanche-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #8b5cf6);
+      border-radius: 3px;
+      transition: width 0.6s ease;
+      width: 0%;
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="nav-back" href="index.html">← Home</a>
+    <span class="nav-sep">/</span>
+    <span class="nav-current">ALA 2 — SHA Hash Comparison</span>
+  </nav>
+
+  <div class="page-header">
+    <div class="page-tag">ALA 02 · SHA-1 · SHA-256 · SHA-512</div>
+    <h1>Secure Hash<br><em>Algorithm</em> Comparison</h1>
+    <p>Implementation and comparison of SHA variants. Observe the avalanche effect — a single character change in input cascades into a completely different hash output.</p>
+  </div>
+
+  <!-- OBJECTIVE -->
+  <div class="section">
+    <div class="section-title"><span class="section-num">1</span> Objective</div>
+    <div class="objective-box">
+      Write a program to <strong>implement and compare different Secure Hash Algorithms</strong> (SHA-1, SHA-256, and SHA-512). Demonstrate how even a <strong>small change in input causes a large change in the hash output</strong> (avalanche effect). Observe and explain the <strong>importance of hashing in digital signatures</strong>.
+    </div>
+  </div>
+
+  <!-- CODE -->
+  <div class="section">
+    <div class="section-title"><span class="section-num">2</span> Python Implementation</div>
+
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+        <span class="filename">sha_comparison.py</span>
+      </div>
+      <div class="code-block"><span class="cm"># ALA 2 — SHA Hash Algorithm Comparison
+# Demonstrates SHA-1, SHA-256, SHA-512 and the Avalanche Effect</span>
+
+<span class="kw">import</span> hashlib
+
+<span class="kw">def</span> <span class="fn">compute_hashes</span>(message: <span class="cls">str</span>) -> <span class="cls">dict</span>:
+    <span class="cm">"""Compute SHA-1, SHA-256, SHA-512 for a given string."""</span>
+    encoded = message.encode(<span class="str">'utf-8'</span>)
+    <span class="kw">return</span> {
+        <span class="str">'SHA-1'</span>  : hashlib.sha1(encoded).hexdigest(),
+        <span class="str">'SHA-256'</span>: hashlib.sha256(encoded).hexdigest(),
+        <span class="str">'SHA-512'</span>: hashlib.sha512(encoded).hexdigest(),
+    }
+
+<span class="kw">def</span> <span class="fn">avalanche_effect</span>(msg1: <span class="cls">str</span>, msg2: <span class="cls">str</span>):
+    <span class="cm">"""Show bit-level difference between two hash outputs."""</span>
+    h1 = hashlib.sha256(msg1.encode()).hexdigest()
+    h2 = hashlib.sha256(msg2.encode()).hexdigest()
+
+    <span class="cm"># Convert hex to binary and count differing bits</span>
+    b1 = <span class="fn">bin</span>(<span class="fn">int</span>(h1, <span class="num">16</span>))[<span class="num">2</span>:].zfill(<span class="num">256</span>)
+    b2 = <span class="fn">bin</span>(<span class="fn">int</span>(h2, <span class="num">16</span>))[<span class="num">2</span>:].zfill(<span class="num">256</span>)
+    diff_bits = <span class="fn">sum</span>(a != b <span class="kw">for</span> a, b <span class="kw">in</span> <span class="fn">zip</span>(b1, b2))
+
+    <span class="kw">return</span> h1, h2, diff_bits, (diff_bits / <span class="num">256</span>) * <span class="num">100</span>
+
+<span class="cm"># ── Main ─────────────────────────────────────────────────────</span>
+<span class="kw">if</span> __name__ == <span class="str">'__main__'</span>:
+    original = <span class="str">"Hello World"</span>
+    modified = <span class="str">"Hello World!"</span>  <span class="cm"># Only one character added</span>
+
+    <span class="fn">print</span>(<span class="str">"=== SHA Hash Comparison ==="</span>)
+    <span class="fn">print</span>(<span class="str">f"\nInput: '{original}'\n"</span>)
+    hashes = <span class="fn">compute_hashes</span>(original)
+    <span class="kw">for</span> algo, digest <span class="kw">in</span> hashes.items():
+        <span class="fn">print</span>(<span class="str">f"{algo} ({len(digest)*4} bits):"</span>)
+        <span class="fn">print</span>(<span class="str">f"  {digest}\n"</span>)
+
+    <span class="fn">print</span>(<span class="str">"=== Avalanche Effect ==="</span>)
+    h1, h2, bits, pct = <span class="fn">avalanche_effect</span>(original, modified)
+    <span class="fn">print</span>(<span class="str">f"Original  : {h1}"</span>)
+    <span class="fn">print</span>(<span class="str">f"Modified  : {h2}"</span>)
+    <span class="fn">print</span>(<span class="str">f"Bits changed: {bits}/256 ({pct:.1f}%)"</span>)</div>
+    </div>
+
+    <div class="terminal-wrap">
+      <div class="terminal-header">
+        <div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+        <span>Terminal Output — sha_comparison.py</span>
+      </div>
+      <div class="terminal-body">
+<span class="t-prompt">$ python sha_comparison.py</span>
+
+=== SHA Hash Comparison ===
+
+Input: 'Hello World'
+
+<span class="t-ok">SHA-1 (160 bits):</span>
+  <span class="t-val">0a4d55a8d778e5022fab701977c5d840bbc486d0</span>
+
+<span class="t-ok">SHA-256 (256 bits):</span>
+  <span class="t-val">a591a6d40bf420404a011733cfb7b190d62c65bf0bcda32b57b277d9ad9f146e</span>
+
+<span class="t-ok">SHA-512 (512 bits):</span>
+  <span class="t-val">2c74fd17edafd80e8447b0d46741ee243b7eb74dd2149a0ab1b9246fb30382f27e853d8585719e0e67cbda0daa8f51671064615d645ae27acb15bfb1447f459b</span>
+
+=== Avalanche Effect ===
+<span class="t-val">Original  : a591a6d40bf420404a011733cfb7b190d62c65bf0bcda32b57b277d9ad9f146e</span>
+<span class="t-err">Modified  : 7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d906</span>
+<span class="t-ok">Bits changed: 127/256 (49.6%)</span>
+
+<span class="t-prompt">$</span></div>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE DEMO -->
+  <div class="section">
+    <div class="section-title"><span class="section-num">3</span> Interactive Demo</div>
+
+    <div class="demo-card">
+      <h4>Live SHA Hash Generator</h4>
+      <div class="input-row">
+        <input class="demo-input" id="hash-input" type="text" value="Hello World" placeholder="Enter any text…" oninput="computeAllHashes()">
+        <button class="demo-btn" onclick="computeAllHashes()">Hash</button>
+      </div>
+
+      <div class="hash-grid">
+        <div class="hash-card sha1">
+          <div class="algo">SHA-1</div>
+          <div class="bits">160 bits · 40 hex chars · Deprecated</div>
+          <div class="hash-val empty" id="sha1-out">—</div>
+        </div>
+        <div class="hash-card sha256">
+          <div class="algo">SHA-256</div>
+          <div class="bits">256 bits · 64 hex chars · Standard</div>
+          <div class="hash-val empty" id="sha256-out">—</div>
+        </div>
+        <div class="hash-card sha512">
+          <div class="algo">SHA-512</div>
+          <div class="bits">512 bits · 128 hex chars · High Security</div>
+          <div class="hash-val empty" id="sha512-out">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Avalanche Effect Demo -->
+    <div class="demo-card">
+      <h4>Avalanche Effect — Compare Two Inputs</h4>
+      <p style="font-size:0.82rem;color:var(--ink2);margin-bottom:16px;line-height:1.6;">Change even one character and watch ~50% of the SHA-256 bits flip.</p>
+
+      <div class="diff-row">
+        <div>
+          <div style="font-family:'DM Mono',monospace;font-size:0.68rem;color:var(--ink2);margin-bottom:6px;">Original Input</div>
+          <input class="demo-input" id="av-msg1" type="text" value="Hello World" placeholder="Original…" style="width:100%;" oninput="runAvalanche()">
+        </div>
+        <div>
+          <div style="font-family:'DM Mono',monospace;font-size:0.68rem;color:var(--ink2);margin-bottom:6px;">Modified Input</div>
+          <input class="demo-input" id="av-msg2" type="text" value="Hello World!" placeholder="Modified (try 1 char change)…" style="width:100%;" oninput="runAvalanche()">
+        </div>
+      </div>
+
+      <div class="diff-wrap">
+        <div class="diff-row">
+          <div class="diff-box">
+            <div class="diff-label">SHA-256 of Original</div>
+            <div class="diff-val" id="av-h1-display">—</div>
+          </div>
+          <div class="diff-box">
+            <div class="diff-label">SHA-256 of Modified</div>
+            <div class="diff-val" id="av-h2-display">—</div>
+          </div>
+        </div>
+
+        <div class="avalanche-stat">
+          <div>
+            <div class="label">Bits changed (out of 256)</div>
+            <div class="avalanche-bar" style="width:200px;margin-top:6px;"><div class="avalanche-fill" id="av-bar"></div></div>
+          </div>
+          <div class="pct" id="av-pct">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OBSERVATIONS -->
+  <div class="section">
+    <div class="section-title"><span class="section-num">4</span> Observations &amp; Analysis</div>
+    <div class="obs-box">
+      <h4>Key Takeaways</h4>
+      <ul>
+        <li>SHA-1 is considered <strong>cryptographically broken</strong> since 2017 (Google's SHAttered attack); avoid for security purposes.</li>
+        <li>SHA-256 and SHA-512 are part of the SHA-2 family, designed by the NSA, widely used in TLS, SSL, Bitcoin, and code signing.</li>
+        <li>The avalanche effect ensures ~50% of output bits change for any single bit input change — fundamental to hash security.</li>
+        <li>Hashes are one-way functions: given a hash, it is computationally infeasible to recover the original input.</li>
+        <li>Longer hash (SHA-512) provides better collision resistance but has larger storage and computation overhead.</li>
+        <li>In digital signatures, the hash digest (not the message) is signed — making signatures a fixed size regardless of message length.</li>
+      </ul>
+    </div>
+  </div>
+
+  <footer>
+    <p>ALA 02 · SHA Hash Algorithm Comparison</p>
+    <p><a href="index.html" style="color:var(--ink2);text-decoration:none;">← Back to Homepage</a></p>
+  </footer>
+</div>
+
+<script>
+async function sha(algo, message) {
+  const enc = new TextEncoder().encode(message);
+  const buf = await crypto.subtle.digest(algo, enc);
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+async function computeAllHashes() {
+  const msg = document.getElementById('hash-input').value;
+  if (!msg) return;
+
+  const [h1, h256, h512] = await Promise.all([
+    sha('SHA-1', msg),
+    sha('SHA-256', msg),
+    sha('SHA-512', msg)
+  ]);
+
+  const set = (id, val) => {
+    const el = document.getElementById(id);
+    el.textContent = val;
+    el.classList.remove('empty');
+  };
+
+  set('sha1-out', h1);
+  set('sha256-out', h256);
+  set('sha512-out', h512);
+}
+
+async function runAvalanche() {
+  const m1 = document.getElementById('av-msg1').value;
+  const m2 = document.getElementById('av-msg2').value;
+  if (!m1 || !m2) return;
+
+  const [h1, h2] = await Promise.all([sha('SHA-256', m1), sha('SHA-256', m2)]);
+
+  // Hex-level diff highlight
+  function renderDiff(a, b) {
+    return a.split('').map((c, i) =>
+      c === b[i]
+        ? `<span class="char-match">${c}</span>`
+        : `<span class="char-diff">${a[i]}</span>`
+    ).join('');
+  }
+
+  document.getElementById('av-h1-display').innerHTML = renderDiff(h1, h2);
+  document.getElementById('av-h2-display').innerHTML = renderDiff(h2, h1);
+
+  // Bit-level diff
+  const b1 = BigInt('0x' + h1).toString(2).padStart(256,'0');
+  const b2 = BigInt('0x' + h2).toString(2).padStart(256,'0');
+  let diff = 0;
+  for (let i = 0; i < 256; i++) if (b1[i] !== b2[i]) diff++;
+  const pct = ((diff / 256) * 100).toFixed(1);
+
+  document.getElementById('av-pct').textContent = `${diff}/256 (${pct}%)`;
+  document.getElementById('av-bar').style.width = pct + '%';
+}
+
+// Auto-run on load
+computeAllHashes();
+runAvalanche();
+</script>
+</body>
+</html>

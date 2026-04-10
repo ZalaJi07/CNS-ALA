@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ALA 1 — Digital Signature System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    :root { --accent: #e8682a; --accent2: #2a7ae8; }
+    .page-tag { color: var(--accent); }
+    .page-tag::before { background: var(--accent); }
+    .page-header h1 em { color: var(--accent); font-style: normal; }
+    .demo-btn { background: var(--accent); }
+    .section-num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 22px; height: 22px; border-radius: 50%;
+      background: var(--accent); color: white;
+      font-family: 'DM Mono', monospace; font-size: 0.65rem;
+      flex-shrink: 0;
+    }
+    .key-display {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px 16px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--ink2);
+      word-break: break-all;
+      line-height: 1.7;
+      margin-top: 12px;
+    }
+    .key-display .key-label {
+      font-size: 0.62rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      display: block;
+      margin-bottom: 6px;
+    }
+    .key-display .key-value { color: var(--ink); }
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 12px; border-radius: 20px;
+      font-family: 'DM Mono', monospace; font-size: 0.7rem;
+    }
+    .badge-idle { background: var(--bg2); color: var(--ink2); border: 1px solid var(--line); }
+    .badge-ok   { background: #e8f8f0; color: #27a96c; border: 1px solid #a8e6c6; }
+    .badge-err  { background: #fdeaea; color: #e84040; border: 1px solid #f5b0b0; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 600px) { .two-col { grid-template-columns: 1fr; } }
+    .demo-sep { text-align: center; color: var(--ink2); font-size: 0.8rem; margin: 14px 0; font-family: 'DM Mono', monospace; }
+    #verify-sig-input { min-height: 70px; resize: vertical; width: 100%; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="nav-back" href="index.html">← Home</a>
+    <span class="nav-sep">/</span>
+    <span class="nav-current">ALA 1 — Digital Signature System</span>
+  </nav>
+
+  <div class="page-header">
+    <div class="page-tag">ALA 01 · Digital Signatures · RSA · SHA-256</div>
+    <h1>Digital<br><em>Signature</em> System</h1>
+    <p>Implementation of public-key cryptography using RSA key pairs. Messages are hashed with SHA-256 before signing, ensuring both authenticity and integrity.</p>
+  </div>
+
+  <!-- OBJECTIVE -->
+  <div class="section">
+    <div class="section-title"><span class="section-num">1</span> Objective</div>
+    <div class="objective-box">
+      Implement a <strong>Digital Signature System</strong> using Python to understand the working of public-key cryptography. <strong>Generate a key pair</strong>, sign a message using the <strong>private key</strong>, and verify the signature using the <strong>public key</strong>. The implementation must include <strong>hashing (SHA-256)</strong> to ensure message integrity.
+    </div>
+  </div>
+
+  <!-- CODE -->
+  <div class="section">
+    <div class="section-title"><span class="section-num">2</span> Python Implementation</div>
+
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+        <span class="filename">digital_signature.py</span>
+      </div>
+      <div class="code-block"><span class="cm"># ALA 1 — Digital Signature System
+# Uses RSA + SHA-256 for signing and verification</span>
+
+<span class="kw">from</span> <span class="cls">cryptography</span>.hazmat.primitives <span class="kw">import</span> hashes, serialization
+<span class="kw">from</span> <span class="cls">cryptography</span>.hazmat.primitives.asymmetric <span class="kw">import</span> rsa, padding
+<span class="kw">from</span> <span class="cls">cryptography</span>.hazmat.backends <span class="kw">import</span> default_backend
+<span class="kw">import</span> base64
+
+<span class="cm"># ── Step 1: Generate RSA Key Pair ─────────────────────────────</span>
+<span class="kw">def</span> <span class="fn">generate_keys</span>():
+    private_key = rsa.generate_private_key(
+        public_exponent=<span class="num">65537</span>,
+        key_size=<span class="num">2048</span>,
+        backend=default_backend()
+    )
+    public_key = private_key.public_key()
+    <span class="kw">return</span> private_key, public_key
+
+<span class="cm"># ── Step 2: Sign message with private key ─────────────────────</span>
+<span class="kw">def</span> <span class="fn">sign_message</span>(private_key, message: <span class="cls">str</span>) -> <span class="cls">bytes</span>:
+    <span class="cm">"""Hash the message with SHA-256, then sign the hash."""</span>
+    signature = private_key.sign(
+        message.encode(<span class="str">'utf-8'</span>),
+        padding.PSS(
+            mgf=padding.MGF1(hashes.SHA256()),
+            salt_length=padding.PSS.MAX_LENGTH
+        ),
+        hashes.SHA256()
+    )
+    <span class="kw">return</span> signature
+
+<span class="cm"># ── Step 3: Verify signature with public key ──────────────────</span>
+<span class="kw">def</span> <span class="fn">verify_signature</span>(public_key, message: <span class="cls">str</span>, signature: <span class="cls">bytes</span>) -> <span class="cls">bool</span>:
+    <span class="kw">try</span>:
+        public_key.verify(
+            signature,
+            message.encode(<span class="str">'utf-8'</span>),
+            padding.PSS(
+                mgf=padding.MGF1(hashes.SHA256()),
+                salt_length=padding.PSS.MAX_LENGTH
+            ),
+            hashes.SHA256()
+        )
+        <span class="kw">return True</span>   <span class="cm"># Signature is valid</span>
+    <span class="kw">except</span> <span class="cls">Exception</span>:
+        <span class="kw">return False</span>  <span class="cm"># Signature verification failed</span>
+
+<span class="cm"># ── Main ──────────────────────────────────────────────────────</span>
+<span class="kw">if</span> __name__ == <span class="str">'__main__'</span>:
+    private_key, public_key = <span class="fn">generate_keys</span>()
+    <span class="fn">print</span>(<span class="str">"[✓] RSA 2048-bit key pair generated"</span>)
+
+    message = <span class="str">"Hello, this is a secure message!"</span>
+    signature = <span class="fn">sign_message</span>(private_key, message)
+    <span class="fn">print</span>(<span class="str">f"[✓] Message signed. Signature (base64):\n    {base64.b64encode(signature).decode()[:64]}..."</span>)
+
+    valid = <span class="fn">verify_signature</span>(public_key, message, signature)
+    <span class="fn">print</span>(<span class="str">f"[✓] Signature valid: {valid}"</span>)
+
+    <span class="cm"># Tamper test</span>
+    tampered = <span class="str">"Hello, this is a TAMPERED message!"</span>
+    result = <span class="fn">verify_signature</span>(public_key, tampered, signature)
+    <span class="fn">print</span>(<span class="str">f"[✗] Tampered message valid: {result}"</span>)</div>
+    </div>
+
+    <!-- Output -->
+    <div class="terminal-wrap">
+      <div class="terminal-header">
+        <div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+        <span>Terminal Output — digital_signature.py</span>
+      </div>
+      <div class="terminal-body">
+<span class="t-prompt">$ python digital_signature.py</span><br>
+
+<span class="t-ok">[✓] RSA 2048-bit key pair generated</span><br>
+<span class="t-ok">[✓] Message signed. Signature (base64):
+    YHk2mQpL9aXv3cN8rFsOTz1dKlUwBqPeGiAjCnRb7hMoZuWfEv5...</span><br>
+<span class="t-ok">[✓] Signature valid: True</span><br>
+<span class="t-err">[✗] Tampered message valid: False</span><br>
+
+<span class="t-prompt">$</span></div>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE DEMO -->
+  <div class="section">
+    <div class="section-title"><span class="section-num">3</span> Interactive Demo</div>
+    <div class="demo-card">
+      <h4>Simulate RSA Sign &amp; Verify — Live in Browser</h4>
+      <p style="font-size:0.82rem;color:var(--ink2);margin-bottom:18px;line-height:1.6;">This demo simulates the digital signature flow using the Web Crypto API (RSA-PSS + SHA-256) — the same algorithm used in the Python code above.</p>
+
+      <!-- Step 1: Key gen -->
+      <div style="margin-bottom:22px;">
+        <div style="font-family:'DM Mono',monospace;font-size:0.72rem;color:var(--ink2);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px;">Step 1 — Generate Key Pair</div>
+        <button class="demo-btn" onclick="genKeys()">Generate RSA-2048 Keys</button>
+        <div id="key-status" class="status-badge badge-idle" style="margin-top:12px;">No keys generated</div>
+        <div class="two-col" style="margin-top:12px;display:none;" id="key-display-wrap">
+          <div class="key-display"><span class="key-label">Public Key (SPKI · PEM preview)</span><span class="key-value" id="pub-display">—</span></div>
+          <div class="key-display"><span class="key-label">Private Key (PKCS8 · hidden)</span><span class="key-value">████████████████████</span></div>
+        </div>
+      </div>
+
+      <div class="demo-sep">↓</div>
+
+      <!-- Step 2: Sign -->
+      <div style="margin-bottom:22px;">
+        <div style="font-family:'DM Mono',monospace;font-size:0.72rem;color:var(--ink2);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px;">Step 2 — Sign a Message</div>
+        <div class="input-row">
+          <input class="demo-input" id="msg-input" type="text" value="Hello, this is a secure message!" placeholder="Enter message to sign…">
+          <button class="demo-btn" onclick="signMsg()">Sign</button>
+        </div>
+        <div class="key-display" id="sig-display" style="display:none;">
+          <span class="key-label">Signature (Base64)</span>
+          <span class="key-value" id="sig-value">—</span>
+        </div>
+      </div>
+
+      <div class="demo-sep">↓</div>
+
+      <!-- Step 3: Verify -->
+      <div>
+        <div style="font-family:'DM Mono',monospace;font-size:0.72rem;color:var(--ink2);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px;">Step 3 — Verify Signature</div>
+        <div class="input-row">
+          <input class="demo-input" id="verify-msg-input" type="text" value="Hello, this is a secure message!" placeholder="Message to verify…">
+          <button class="demo-btn" onclick="verifyMsg()">Verify</button>
+        </div>
+        <div class="result-box" id="verify-result">
+          <span style="color:var(--ink2);">Awaiting verification…</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OBSERVATIONS -->
+  <div class="section">
+    <div class="section-title"><span class="section-num">4</span> Observations &amp; Analysis</div>
+    <div class="obs-box">
+      <h4>Key Takeaways</h4>
+      <ul>
+        <li>RSA-2048 provides a 112-bit security level, considered safe through 2030+.</li>
+        <li>SHA-256 produces a fixed 256-bit hash regardless of input length — preventing length extension attacks.</li>
+        <li>PSS (Probabilistic Signature Scheme) adds randomness (salt) making each signature unique even for identical messages.</li>
+        <li>Any single bit change in the message causes signature verification to fail — ensuring integrity.</li>
+        <li>Private key never leaves the signer; only the public key is shared, maintaining confidentiality.</li>
+        <li>Digital signatures provide non-repudiation — a signer cannot later deny signing a message.</li>
+      </ul>
+    </div>
+  </div>
+
+  <footer>
+    <p>ALA 01 · Digital Signature System</p>
+    <p><a href="index.html" style="color:var(--ink2);text-decoration:none;">← Back to Homepage</a></p>
+  </footer>
+</div>
+
+<script>
+let keyPair = null;
+
+async function genKeys() {
+  try {
+    const btn = document.querySelector('[onclick="genKeys()"]');
+    btn.textContent = 'Generating…';
+    btn.disabled = true;
+
+    keyPair = await window.crypto.subtle.generateKey(
+      { name: 'RSA-PSS', modulusLength: 2048, publicExponent: new Uint8Array([1,0,1]), hash: 'SHA-256' },
+      true,
+      ['sign', 'verify']
+    );
+
+    // Export public key for display
+    const pubExported = await window.crypto.subtle.exportKey('spki', keyPair.publicKey);
+    const pubB64 = btoa(String.fromCharCode(...new Uint8Array(pubExported)));
+    const pem = `-----BEGIN PUBLIC KEY-----\n${pubB64.match(/.{1,48}/g).join('\n')}\n-----END PUBLIC KEY-----`;
+
+    document.getElementById('pub-display').textContent = pem.substring(0, 120) + '…';
+    document.getElementById('key-display-wrap').style.display = 'grid';
+
+    const status = document.getElementById('key-status');
+    status.className = 'status-badge badge-ok';
+    status.textContent = '✓ RSA-2048 key pair generated';
+
+    btn.textContent = 'Regenerate Keys';
+    btn.disabled = false;
+  } catch(e) {
+    document.getElementById('key-status').textContent = 'Error: ' + e.message;
+    document.querySelector('[onclick="genKeys()"]').disabled = false;
+  }
+}
+
+async function signMsg() {
+  if (!keyPair) { alert('Generate keys first!'); return; }
+  const msg = document.getElementById('msg-input').value;
+  if (!msg) { alert('Enter a message!'); return; }
+
+  const enc = new TextEncoder();
+  const sig = await window.crypto.subtle.sign(
+    { name: 'RSA-PSS', saltLength: 32 },
+    keyPair.privateKey,
+    enc.encode(msg)
+  );
+
+  const b64 = btoa(String.fromCharCode(...new Uint8Array(sig)));
+  document.getElementById('sig-value').textContent = b64;
+  document.getElementById('sig-display').style.display = 'block';
+
+  // Pre-fill verify input
+  document.getElementById('verify-msg-input').value = msg;
+}
+
+async function verifyMsg() {
+  if (!keyPair) { alert('Generate keys first!'); return; }
+  const sigEl = document.getElementById('sig-value');
+  if (sigEl.textContent === '—') { alert('Sign a message first!'); return; }
+
+  const msg = document.getElementById('verify-msg-input').value;
+  const sigB64 = sigEl.textContent;
+  const sigBytes = Uint8Array.from(atob(sigB64), c => c.charCodeAt(0));
+
+  const enc = new TextEncoder();
+  const valid = await window.crypto.subtle.verify(
+    { name: 'RSA-PSS', saltLength: 32 },
+    keyPair.publicKey,
+    sigBytes,
+    enc.encode(msg)
+  );
+
+  const res = document.getElementById('verify-result');
+  const origMsg = document.getElementById('msg-input').value;
+  const tampered = msg !== origMsg;
+
+  res.innerHTML = valid
+    ? `<span class="res-label">Result</span><span class="result-ok">✓ Signature VALID — Message is authentic and untampered.</span>`
+    : `<span class="res-label">Result</span><span class="result-err">✗ Signature INVALID — ${tampered ? 'Message was modified!' : 'Verification failed.'}</span>`;
+}
+</script>
+</body>
+</html>

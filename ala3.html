@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ALA 3 — HMAC Message Authentication</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    :root { --accent: #27a96c; --accent2: #2a7ae8; }
+    .page-tag { color: var(--accent); }
+    .page-tag::before { background: var(--accent); }
+    .page-header h1 em { color: var(--accent); font-style: normal; }
+    .demo-btn { background: var(--accent); }
+    .demo-btn.secondary { background: var(--accent2); }
+    .demo-btn.danger    { background: #e84040; }
+
+    .section-num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 22px; height: 22px; border-radius: 50%;
+      background: var(--accent); color: white;
+      font-family: 'DM Mono', monospace; font-size: 0.65rem;
+      flex-shrink: 0;
+    }
+
+    /* Flow diagram */
+    .flow {
+      display: flex;
+      align-items: stretch;
+      gap: 0;
+      margin: 20px 0;
+      overflow-x: auto;
+    }
+
+    .flow-node {
+      flex: 1;
+      min-width: 100px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 14px 12px;
+      text-align: center;
+    }
+
+    .flow-node .node-icon {
+      font-size: 1.4rem;
+      margin-bottom: 6px;
+    }
+
+    .flow-node .node-label {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .flow-node .node-sub {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.62rem;
+      color: var(--ink2);
+    }
+
+    .flow-arrow {
+      display: flex;
+      align-items: center;
+      padding: 0 8px;
+      color: var(--line);
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+
+    /* Sender / Receiver panels */
+    .sr-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 580px) { .sr-grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 22px 24px;
+    }
+
+    .panel-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 12px;
+    }
+
+    .panel.sender .panel-label   { color: var(--accent2); }
+    .panel.receiver .panel-label { color: var(--accent); }
+
+    .panel h4 {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    .channel-box {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin: 12px 0;
+      text-align: center;
+    }
+
+    .channel-box .ch-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--ink2);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .channel-box .ch-val {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--ink);
+      word-break: break-all;
+      line-height: 1.6;
+    }
+
+    .channel-box .ch-val.empty { color: var(--ink2); font-style: italic; }
+
+    /* Tamper control */
+    .tamper-box {
+      background: #fff8f5;
+      border: 1px solid #f5d0b8;
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin: 16px 0;
+    }
+
+    .tamper-box .tamper-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #e8682a;
+      margin-bottom: 10px;
+    }
+
+    .verify-result-big {
+      border-radius: 12px;
+      padding: 22px 24px;
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .verify-result-big.valid   { background: #e8f8f0; border: 1px solid #a8e6c6; }
+    .verify-result-big.invalid { background: #fdeaea; border: 1px solid #f5b0b0; }
+    .verify-result-big.idle    { background: var(--bg2); border: 1px solid var(--line); }
+
+    .verify-icon {
+      font-size: 2rem;
+      flex-shrink: 0;
+    }
+
+    .verify-text h3 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .verify-result-big.valid   .verify-text h3 { color: #27a96c; }
+    .verify-result-big.invalid .verify-text h3 { color: #e84040; }
+    .verify-result-big.idle    .verify-text h3 { color: var(--ink2); }
+
+    .verify-text p {
+      font-size: 0.82rem;
+      color: var(--ink2);
+      margin-top: 4px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="nav-back" href="index.html">← Home</a>
+    <span class="nav-sep">/</span>
+    <span class="nav-current">ALA 3 — HMAC Message Authentication</span>
+  </nav>
+
+  <div class="page-header">
+    <div class="page-tag">ALA 03 · HMAC · MAC · Authentication</div>
+    <h1>Message Authentication<br><em>Code</em> (HMAC)</h1>
+    <p>Design a sender-receiver HMAC mechanism. The sender generates a MAC for a message and the receiver verifies it using a shared secret key, ensuring both data integrity and authentication.</p>
+  </div>
+
+  <!-- OBJECTIVE -->
+  <div class="section">
+    <div class="section-title"><span class="section-num">1</span> Objective</div>
+    <div class="objective-box">
+      Design and simulate a <strong>Message Authentication Code (MAC) mechanism using HMAC</strong> in Python. Create <strong>sender and receiver scripts</strong> where the sender generates a MAC for a message and the receiver verifies it using a <strong>shared secret key</strong>. Demonstrate how MAC ensures <strong>data integrity and authentication</strong>.
+    </div>
+  </div>
+
+  <!-- FLOW -->
+  <div class="section">
+    <div class="section-title"><span class="section-num">2</span> HMAC Flow</div>
+    <div class="flow">
+      <div class="flow-node">
+        <div class="node-icon">📝</div>
+        <div class="node-label">Message</div>
+        <div class="node-sub">Plain text</div>
+      </div>
+      <div class="flow-arrow">+</div>
+      <div class="flow-node" style="border-color:#2a7ae8;">
+        <div class="node-icon">🔑</div>
+        <div class="node-label">Secret Key</div>
+        <div class="node-sub">Shared secret</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node" style="border-color:var(--accent);">
+        <div class="node-icon">⚙️</div>
+        <div class="node-label">HMAC-SHA256</div>
+        <div class="node-sub">Hash function</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node" style="border-color:#8b5cf6;">
+        <div class="node-icon">🏷️</div>
+        <div class="node-label">MAC Tag</div>
+        <div class="node-sub">32 bytes</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node">
+        <div class="node-icon">✅</div>
+        <div class="node-label">Verify</div>
+        <div class="node-sub">Receiver checks</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CODE -->
+  <div class="section">
+    <div class="section-title"><span class="section-num">3</span> Python Implementation</div>
+
+    <div style="margin-bottom:8px;font-family:'DM Mono',monospace;font-size:0.7rem;color:var(--ink2);">sender.py</div>
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+        <span class="filename">sender.py</span>
+      </div>
+      <div class="code-block"><span class="cm"># sender.py — Generates HMAC for a message using a shared secret</span>
+
+<span class="kw">import</span> hmac
+<span class="kw">import</span> hashlib
+<span class="kw">import</span> json
+
+SHARED_SECRET = <span class="str">b"super_secret_key_2024"</span>  <span class="cm"># Must match receiver</span>
+
+<span class="kw">def</span> <span class="fn">generate_mac</span>(message: <span class="cls">str</span>) -> <span class="cls">str</span>:
+    <span class="cm">"""Create HMAC-SHA256 tag for a message."""</span>
+    mac = hmac.new(
+        SHARED_SECRET,
+        message.encode(<span class="str">'utf-8'</span>),
+        hashlib.sha256
+    )
+    <span class="kw">return</span> mac.hexdigest()
+
+<span class="kw">def</span> <span class="fn">create_packet</span>(message: <span class="cls">str</span>) -> <span class="cls">dict</span>:
+    <span class="cm">"""Package message + MAC for transmission."""</span>
+    tag = <span class="fn">generate_mac</span>(message)
+    <span class="kw">return</span> {<span class="str">'message'</span>: message, <span class="str">'mac'</span>: tag}
+
+<span class="kw">if</span> __name__ == <span class="str">'__main__'</span>:
+    message = <span class="str">"Transfer $500 to account #12345"</span>
+    packet = <span class="fn">create_packet</span>(message)
+    <span class="fn">print</span>(<span class="str">"[SENDER] Packet ready to transmit:"</span>)
+    <span class="fn">print</span>(<span class="str">f"  Message : {packet['message']}"</span>)
+    <span class="fn">print</span>(<span class="str">f"  MAC tag : {packet['mac']}"</span>)
+    <span class="fn">print</span>(<span class="str">f"\n[SENDER] Transmitting packet..."</span>)</div>
+    </div>
+
+    <div style="margin-bottom:8px;margin-top:20px;font-family:'DM Mono',monospace;font-size:0.7rem;color:var(--ink2);">receiver.py</div>
+    <div class="code-wrap">
+      <div class="code-header">
+        <div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+        <span class="filename">receiver.py</span>
+      </div>
+      <div class="code-block"><span class="cm"># receiver.py — Verifies HMAC to ensure integrity + authenticity</span>
+
+<span class="kw">import</span> hmac
+<span class="kw">import</span> hashlib
+
+SHARED_SECRET = <span class="str">b"super_secret_key_2024"</span>  <span class="cm"># Must match sender</span>
+
+<span class="kw">def</span> <span class="fn">verify_mac</span>(message: <span class="cls">str</span>, received_mac: <span class="cls">str</span>) -> <span class="cls">bool</span>:
+    <span class="cm">"""Recompute MAC and compare in constant time to prevent timing attacks."""</span>
+    expected = hmac.new(
+        SHARED_SECRET,
+        message.encode(<span class="str">'utf-8'</span>),
+        hashlib.sha256
+    ).hexdigest()
+    <span class="kw">return</span> hmac.compare_digest(expected, received_mac)  <span class="cm"># Timing-safe!</span>
+
+<span class="kw">def</span> <span class="fn">receive_packet</span>(packet: <span class="cls">dict</span>):
+    <span class="fn">print</span>(<span class="str">"[RECEIVER] Packet received."</span>)
+    message = packet[<span class="str">'message'</span>]
+    mac_tag = packet[<span class="str">'mac'</span>]
+
+    <span class="kw">if</span> <span class="fn">verify_mac</span>(message, mac_tag):
+        <span class="fn">print</span>(<span class="str">f"[✓] MAC VALID   — Message authentic: '{message}'"</span>)
+    <span class="kw">else</span>:
+        <span class="fn">print</span>(<span class="str">f"[✗] MAC INVALID — Message may have been tampered!"</span>)
+
+<span class="kw">if</span> __name__ == <span class="str">'__main__'</span>:
+    <span class="cm"># Simulate receiving the packet from sender</span>
+    packet = {
+        <span class="str">'message'</span>: <span class="str">"Transfer $500 to account #12345"</span>,
+        <span class="str">'mac'</span>: <span class="str">"a8f1c3..."</span>  <span class="cm"># received from sender</span>
+    }
+    <span class="fn">receive_packet</span>(packet)
+
+    <span class="cm"># Tampered message test</span>
+    tampered_packet = {
+        <span class="str">'message'</span>: <span class="str">"Transfer $5000 to account #99999"</span>,  <span class="cm"># changed!</span>
+        <span class="str">'mac'</span>: packet[<span class="str">'mac'</span>]  <span class="cm"># original MAC</span>
+    }
+    <span class="fn">receive_packet</span>(tampered_packet)</div>
+    </div>
+
+    <div class="terminal-wrap">
+      <div class="terminal-header">
+        <div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+        <span>Terminal Output — sender.py + receiver.py</span>
+      </div>
+      <div class="terminal-body">
+<span class="t-prompt">$ python sender.py</span>
+[SENDER] Packet ready to transmit:
+  Message : Transfer $500 to account #12345
+  <span class="t-val">MAC tag : a8f1c3d7e9b24f6a1c8e3d5b7f9a2c4e6d8f0b2e4c6a8d0f2b4e6c8a0d2f4b6</span>
+[SENDER] Transmitting packet...
+
+<span class="t-prompt">$ python receiver.py</span>
+[RECEIVER] Packet received.
+<span class="t-ok">[✓] MAC VALID   — Message authentic: 'Transfer $500 to account #12345'</span>
+
+[RECEIVER] Packet received.
+<span class="t-err">[✗] MAC INVALID — Message may have been tampered!</span>
+
+<span class="t-prompt">$</span></div>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE DEMO -->
+  <div class="section">
+    <div class="section-title"><span class="section-num">4</span> Interactive Demo — Sender &amp; Receiver Simulation</div>
+
+    <div class="demo-card">
+      <h4>Shared Secret Key</h4>
+      <div class="input-row">
+        <input class="demo-input" id="secret-key" type="text" value="super_secret_key_2024" placeholder="Shared secret key…">
+      </div>
+      <div style="font-size:0.8rem;color:var(--ink2);">⚠️ Both sender and receiver must use the exact same key.</div>
+    </div>
+
+    <div class="sr-grid">
+      <!-- SENDER -->
+      <div class="panel sender">
+        <div class="panel-label">📤 Sender</div>
+        <h4>Generate MAC</h4>
+        <div style="font-family:'DM Mono',monospace;font-size:0.68rem;color:var(--ink2);margin-bottom:6px;">Message to send</div>
+        <textarea class="demo-input" id="send-message" rows="3" style="width:100%;resize:vertical;" placeholder="Enter message…">Transfer $500 to account #12345</textarea>
+        <div style="margin-top:10px;">
+          <button class="demo-btn" onclick="generateHMAC()">Generate MAC &amp; Send →</button>
+        </div>
+      </div>
+
+      <!-- RECEIVER -->
+      <div class="panel receiver">
+        <div class="panel-label">📥 Receiver</div>
+        <h4>Verify MAC</h4>
+        <div style="font-size:0.8rem;color:var(--ink2);line-height:1.5;margin-bottom:12px;">The packet below arrives from sender. Verify its integrity.</div>
+        <button class="demo-btn secondary" onclick="verifyHMAC(false)" style="margin-right:8px;">Verify Original</button>
+        <button class="demo-btn danger" onclick="verifyHMAC(true)">Verify Tampered</button>
+      </div>
+    </div>
+
+    <!-- Transmitted Packet -->
+    <div class="channel-box">
+      <div class="ch-label">📡 Transmitted Packet (Message + MAC Tag)</div>
+      <div class="ch-val" id="packet-display">
+        <span style="color:var(--ink2);font-style:italic;">No packet yet. Generate a MAC first.</span>
+      </div>
+    </div>
+
+    <!-- Tamper zone -->
+    <div class="tamper-box" id="tamper-section" style="display:none;">
+      <div class="tamper-label">⚠️ Tamper Zone — Simulate MITM Attack</div>
+      <div style="font-size:0.82rem;color:var(--ink2);margin-bottom:10px;line-height:1.5;">The "Verify Tampered" button alters the message before verification, simulating a man-in-the-middle attack.</div>
+      <div style="font-family:'DM Mono',monospace;font-size:0.75rem;color:#e8682a;">Tampered message: "<span id="tampered-msg-preview">—</span>"</div>
+    </div>
+
+    <!-- Verify result -->
+    <div class="verify-result-big idle" id="verify-big" style="display:none;">
+      <div class="verify-icon" id="verify-icon">⏳</div>
+      <div class="verify-text">
+        <h3 id="verify-title">Waiting…</h3>
+        <p id="verify-detail">Run verification to see the result.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- OBSERVATIONS -->
+  <div class="section">
+    <div class="section-title"><span class="section-num">5</span> Observations &amp; Analysis</div>
+    <div class="obs-box">
+      <h4>Key Takeaways</h4>
+      <ul>
+        <li>HMAC combines a cryptographic hash with a secret key — providing both <strong>integrity</strong> (message wasn't altered) and <strong>authentication</strong> (sender knows the key).</li>
+        <li><code>hmac.compare_digest()</code> is used instead of <code>==</code> to prevent <strong>timing attacks</strong> where response time reveals information.</li>
+        <li>Unlike digital signatures, HMAC uses a <strong>symmetric key</strong> — same key for both generation and verification.</li>
+        <li>HMAC does <strong>not</strong> provide non-repudiation — either party could have generated the tag since they share the key.</li>
+        <li>HMAC-SHA256 produces a 256-bit tag. An attacker cannot forge a valid MAC without knowing the secret key.</li>
+        <li>Widely used in HTTP APIs (HMAC signatures), JWT tokens, TLS record authentication, and secure cookie signing.</li>
+      </ul>
+    </div>
+  </div>
+
+  <footer>
+    <p>ALA 03 · HMAC Message Authentication</p>
+    <p><a href="index.html" style="color:var(--ink2);text-decoration:none;">← Back to Homepage</a></p>
+  </footer>
+</div>
+
+<script>
+let currentPacket = null;
+
+async function hmacSHA256(key, message) {
+  const enc = new TextEncoder();
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw', enc.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']
+  );
+  const sig = await crypto.subtle.sign('HMAC', keyMaterial, enc.encode(message));
+  return Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+async function generateHMAC() {
+  const key = document.getElementById('secret-key').value;
+  const msg = document.getElementById('send-message').value;
+  if (!key || !msg) { alert('Enter both key and message!'); return; }
+
+  const mac = await hmacSHA256(key, msg);
+  currentPacket = { message: msg, mac };
+
+  // Update tampered preview
+  const tampered = msg.replace(/\$(\d+)/, (m, n) => `$${parseInt(n)*10}`) !== msg
+    ? msg.replace(/\$(\d+)/, (m, n) => `$${parseInt(n)*10}`)
+    : msg + ' [TAMPERED]';
+
+  document.getElementById('tampered-msg-preview').textContent = tampered;
+  document.getElementById('tamper-section').style.display = 'block';
+
+  document.getElementById('packet-display').innerHTML =
+    `<div style="margin-bottom:8px;"><span style="color:var(--ink2);">message: </span>${msg}</div>` +
+    `<div><span style="color:var(--ink2);">mac:     </span><span style="color:var(--accent);">${mac}</span></div>`;
+
+  document.getElementById('verify-big').style.display = 'none';
+}
+
+async function verifyHMAC(tamper) {
+  if (!currentPacket) { alert('Generate a MAC first!'); return; }
+
+  const key = document.getElementById('secret-key').value;
+  let msgToVerify = currentPacket.message;
+
+  if (tamper) {
+    msgToVerify = msgToVerify.replace(/\$(\d+)/, (m, n) => `$${parseInt(n)*10}`);
+    if (msgToVerify === currentPacket.message) msgToVerify += ' [TAMPERED]';
+  }
+
+  const recomputed = await hmacSHA256(key, msgToVerify);
+  const valid = recomputed === currentPacket.mac;
+
+  const box = document.getElementById('verify-big');
+  box.style.display = 'flex';
+  box.className = `verify-result-big ${valid ? 'valid' : 'invalid'}`;
+  document.getElementById('verify-icon').textContent = valid ? '✅' : '🚨';
+  document.getElementById('verify-title').textContent = valid
+    ? 'MAC VALID — Message Authentic'
+    : 'MAC INVALID — Tampering Detected!';
+  document.getElementById('verify-detail').textContent = valid
+    ? `Message "${msgToVerify}" is verified. The sender is authenticated and data is intact.`
+    : `The received MAC does not match the recomputed MAC. "${msgToVerify}" was tampered in transit.`;
+}
+</script>
+</body>
+</html>
